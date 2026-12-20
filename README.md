@@ -164,8 +164,6 @@ The requirements left these points open:
 
 ## Known limitations
 
-- **Null characters** (`\u0000`) in a name, brand or brand filter return 500 instead of 400, because PostgreSQL can't
-  store them.
 - **There is no authentication.** Compose therefore only opens the ports on your own computer.
 - **Repeating a `POST` creates a second device**, for example when a client retries after a timeout.
 

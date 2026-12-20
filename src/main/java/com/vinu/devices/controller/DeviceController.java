@@ -3,6 +3,7 @@ package com.vinu.devices.controller;
 import com.vinu.devices.dto.CreateDeviceRequest;
 import com.vinu.devices.dto.DeviceResponse;
 import com.vinu.devices.dto.PatchDeviceRequest;
+import com.vinu.devices.dto.TextRules;
 import com.vinu.devices.dto.UpdateDeviceRequest;
 import com.vinu.devices.entity.DeviceState;
 import com.vinu.devices.service.DeviceService;
@@ -12,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
 import java.net.URI;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -89,7 +91,8 @@ public class DeviceController {
     @ApiResponse(responseCode = "400", description = "Invalid filter, page number or page size")
     @GetMapping
     public PagedModel<DeviceResponse> list(
-            @RequestParam(required = false) String brand,
+            @RequestParam(required = false)
+            @Pattern(regexp = TextRules.STORABLE_TEXT, message = TextRules.STORABLE_TEXT_MESSAGE) String brand,
             @RequestParam(required = false) DeviceState state,
             @Parameter(description = "Page number, starting at 0")
             @RequestParam(defaultValue = "0") @Min(0) int page,

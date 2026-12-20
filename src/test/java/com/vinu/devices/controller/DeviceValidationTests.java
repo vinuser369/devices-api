@@ -75,9 +75,9 @@ class DeviceValidationTests {
         assertDeviceIsUnchanged();
     }
 
-    /** A value may be left out, but if it is sent it must not be blank. */
+    /** A value may be left out, but if it is sent it must not be blank. The last value is a wide Unicode space. */
     @ParameterizedTest
-    @ValueSource(strings = {"", "   "})
+    @ValueSource(strings = {"", "   ", "\\u2003"})
     void rejectsBlankValuesOnPartialUpdate(String blank) throws Exception {
         send(patch(DEVICES + "/{id}", device.getId()), """
                 {"name": "%s", "brand": "%s"}
@@ -87,6 +87,48 @@ class DeviceValidationTests {
                 .andExpect(jsonPath("$.errors.brand").value("must not be blank"));
 
         assertDeviceIsUnchanged();
+    }
+
+    /** PostgreSQL cannot store a null character or half an emoji, so they must not reach the database. */
+    @ParameterizedTest
+    @ValueSource(strings = {"x\\u0000y", "x\\ud800y"})
+    void rejectsCharactersThatCannotBeStored(String text) throws Exception {
+        String body = """
+                {"name": "%s", "brand": "%s", "state": "available"}
+                """.formatted(text, text);
+
+        for (MockHttpServletRequestBuilder request : new MockHttpServletRequestBuilder[] {
+                post(DEVICES), put(DEVICES + "/{id}", device.getId()), patch(DEVICES + "/{id}", device.getId())}) {
+            send(request, body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.name").value("must not contain invalid characters"))
+                    .andExpect(jsonPath("$.errors.brand").value("must not contain invalid characters"));
+        }
+
+        assertThat(repository.count()).isEqualTo(1);
+        assertDeviceIsUnchanged();
+    }
+
+    /** The filter is sent to the database as well, so the same rule applies. */
+    @Test
+    void rejectsABrandFilterThatCannotBeStored() throws Exception {
+        mockMvc.perform(get(DEVICES).param("brand", "x\0y"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.brand").value("must not contain invalid characters"));
+    }
+
+    /** The rules must not reject normal text in other languages, or complete emoji. */
+    @Test
+    void acceptsAccentsAndEmoji() throws Exception {
+        send(post(DEVICES), """
+                {"name": "Téléphone 📱", "brand": "小米"}
+                """)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Téléphone 📱"));
+
+        mockMvc.perform(get(DEVICES).param("brand", "小米"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("Téléphone 📱"));
     }
 
     /** 255 characters is the size of the database columns, so 255 is accepted and 256 is not. */
