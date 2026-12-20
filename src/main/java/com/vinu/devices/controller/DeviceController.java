@@ -6,6 +6,12 @@ import com.vinu.devices.dto.PatchDeviceRequest;
 import com.vinu.devices.dto.UpdateDeviceRequest;
 import com.vinu.devices.entity.DeviceState;
 import com.vinu.devices.service.DeviceService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
@@ -29,6 +35,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+@Tag(name = "Devices")
 @RestController
 @RequestMapping("/api/v1/devices")
 public class DeviceController {
@@ -44,6 +51,9 @@ public class DeviceController {
         this.service = service;
     }
 
+    @Operation(summary = "Create a device", description = "The state defaults to available.")
+    @ApiResponse(responseCode = "201", description = "Device created", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "400", description = "Invalid request")
     @PostMapping
     public ResponseEntity<DeviceResponse> create(@Valid @RequestBody CreateDeviceRequest request) {
         DeviceResponse device = service.create(request);
@@ -54,30 +64,58 @@ public class DeviceController {
         return ResponseEntity.created(location).body(device);
     }
 
+    @Operation(summary = "Fetch a device")
+    @ApiResponse(responseCode = "200", description = "Device found", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "400", description = "The ID is not a UUID")
+    @ApiResponse(responseCode = "404", description = "Device not found")
     @GetMapping("/{id}")
     public DeviceResponse get(@PathVariable UUID id) {
         return service.get(id);
     }
 
+    @Operation(
+            summary = "List devices",
+            description = "Oldest first. The brand must match exactly, including upper and lower case.")
+    @Parameter(name = "page", in = ParameterIn.QUERY, description = "Page number, starting at 0",
+            schema = @Schema(type = "integer", defaultValue = "0", minimum = "0"))
+    @Parameter(name = "size", in = ParameterIn.QUERY, description = "Devices per page",
+            schema = @Schema(type = "integer", defaultValue = "" + DEFAULT_PAGE_SIZE, minimum = "1", maximum = "100"))
+    @ApiResponse(responseCode = "200", description = "One page of devices", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "400", description = "Unknown state")
     @GetMapping
     public PagedModel<DeviceResponse> list(
             @RequestParam(required = false) String brand,
             @RequestParam(required = false) DeviceState state,
-            @PageableDefault(size = DEFAULT_PAGE_SIZE) Pageable pageable) {
+            @Parameter(hidden = true) @PageableDefault(size = DEFAULT_PAGE_SIZE) Pageable pageable) {
         Pageable page = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER);
         return new PagedModel<>(service.list(brand, state, page));
     }
 
+    @Operation(summary = "Update a device", description = "Replaces the name, brand and state.")
+    @ApiResponse(responseCode = "200", description = "Device updated", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "400", description = "Invalid request")
+    @ApiResponse(responseCode = "404", description = "Device not found")
+    @ApiResponse(responseCode = "409", description = "Name and brand are locked while the device is in use")
     @PutMapping("/{id}")
     public DeviceResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateDeviceRequest request) {
         return service.update(id, request);
     }
 
+    @Operation(summary = "Partially update a device", description = "Changes only the fields that are sent.")
+    @ApiResponse(responseCode = "200", description = "Device updated", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "400", description = "Invalid request")
+    @ApiResponse(responseCode = "404", description = "Device not found")
+    @ApiResponse(responseCode = "409", description = "Name and brand are locked while the device is in use")
     @PatchMapping("/{id}")
     public DeviceResponse patch(@PathVariable UUID id, @Valid @RequestBody PatchDeviceRequest request) {
         return service.patch(id, request);
     }
 
+    @Operation(summary = "Delete a device")
+    @ApiResponse(responseCode = "204", description = "Device deleted")
+    @ApiResponse(responseCode = "400", description = "The ID is not a UUID")
+    @ApiResponse(responseCode = "404", description = "Device not found")
+    @ApiResponse(responseCode = "409", description = "The device is in use")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
