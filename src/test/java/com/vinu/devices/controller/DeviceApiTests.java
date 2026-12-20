@@ -3,8 +3,11 @@ package com.vinu.devices.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -188,6 +191,71 @@ class DeviceApiTests {
     void rejectsAnUnknownStateFilter() throws Exception {
         mockMvc.perform(get(DEVICES).param("state", "broken"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void replacesAllFieldsOnFullUpdate() throws Exception {
+        Device device = saveDevice("Pixel 9", "Google", DeviceState.AVAILABLE);
+
+        mockMvc.perform(put(DEVICES + "/{id}", device.getId()).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"name": "Galaxy S26", "brand": "Samsung", "state": "inactive"}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Galaxy S26"));
+
+        Device saved = repository.findById(device.getId()).orElseThrow();
+        assertThat(saved.getName()).isEqualTo("Galaxy S26");
+        assertThat(saved.getBrand()).isEqualTo("Samsung");
+        assertThat(saved.getState()).isEqualTo(DeviceState.INACTIVE);
+        assertThat(saved.getCreationTime()).isEqualTo(CREATED);
+    }
+
+    @Test
+    void changesOnlyTheGivenFieldsOnPartialUpdate() throws Exception {
+        Device device = saveDevice("Pixel 9", "Google", DeviceState.AVAILABLE);
+
+        mockMvc.perform(patch(DEVICES + "/{id}", device.getId()).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"state": "in-use"}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("in-use"));
+
+        Device saved = repository.findById(device.getId()).orElseThrow();
+        assertThat(saved.getName()).isEqualTo("Pixel 9");
+        assertThat(saved.getBrand()).isEqualTo("Google");
+        assertThat(saved.getState()).isEqualTo(DeviceState.IN_USE);
+    }
+
+    @Test
+    void returnsNotFoundWhenUpdatingAnUnknownDevice() throws Exception {
+        String body = """
+                {"name": "Pixel 10", "brand": "Google", "state": "available"}
+                """;
+
+        mockMvc.perform(put(DEVICES + "/{id}", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(patch(DEVICES + "/{id}", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deletesOnlyTheGivenDevice() throws Exception {
+        Device device = saveDevice("Pixel 10", "Google", DeviceState.AVAILABLE);
+        Device other = saveDevice("iPhone", "Apple", DeviceState.AVAILABLE);
+
+        mockMvc.perform(delete(DEVICES + "/{id}", device.getId()))
+                .andExpect(status().isNoContent());
+
+        assertThat(repository.existsById(device.getId())).isFalse();
+        assertThat(repository.existsById(other.getId())).isTrue();
+    }
+
+    @Test
+    void returnsNotFoundWhenDeletingAnUnknownDevice() throws Exception {
+        mockMvc.perform(delete(DEVICES + "/{id}", UUID.randomUUID()))
+                .andExpect(status().isNotFound());
     }
 
     private Device saveDevice(String name, String brand, DeviceState state) {

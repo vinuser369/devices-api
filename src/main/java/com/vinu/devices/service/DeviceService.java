@@ -2,6 +2,8 @@ package com.vinu.devices.service;
 
 import com.vinu.devices.dto.CreateDeviceRequest;
 import com.vinu.devices.dto.DeviceResponse;
+import com.vinu.devices.dto.PatchDeviceRequest;
+import com.vinu.devices.dto.UpdateDeviceRequest;
 import com.vinu.devices.entity.Device;
 import com.vinu.devices.entity.DeviceState;
 import com.vinu.devices.exception.DeviceNotFoundException;
@@ -39,6 +41,28 @@ public class DeviceService {
     public Page<DeviceResponse> list(String brand, DeviceState state, Pageable pageable) {
         Specification<Device> filter = DeviceSpecifications.hasBrand(brand).and(DeviceSpecifications.hasState(state));
         return repository.findAll(filter, pageable).map(DeviceResponse::from);
+    }
+
+    @Transactional
+    public DeviceResponse update(UUID id, UpdateDeviceRequest request) {
+        Device device = findDevice(id);
+        device.update(request.name(), request.brand(), request.state());
+        return DeviceResponse.from(repository.save(device));
+    }
+
+    @Transactional
+    public DeviceResponse patch(UUID id, PatchDeviceRequest request) {
+        Device device = findDevice(id);
+        device.update(
+                request.name() == null ? device.getName() : request.name(),
+                request.brand() == null ? device.getBrand() : request.brand(),
+                request.state() == null ? device.getState() : request.state());
+        return DeviceResponse.from(repository.save(device));
+    }
+
+    @Transactional
+    public void delete(UUID id) {
+        repository.delete(findDevice(id));
     }
 
     private Device findDevice(UUID id) {

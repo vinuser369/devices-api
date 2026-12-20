@@ -2,6 +2,8 @@ package com.vinu.devices.controller;
 
 import com.vinu.devices.dto.CreateDeviceRequest;
 import com.vinu.devices.dto.DeviceResponse;
+import com.vinu.devices.dto.PatchDeviceRequest;
+import com.vinu.devices.dto.UpdateDeviceRequest;
 import com.vinu.devices.entity.DeviceState;
 import com.vinu.devices.service.DeviceService;
 import java.net.URI;
@@ -11,13 +13,18 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -58,5 +65,21 @@ public class DeviceController {
             @PageableDefault(size = DEFAULT_PAGE_SIZE) Pageable pageable) {
         Pageable page = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER);
         return new PagedModel<>(service.list(brand, state, page));
+    }
+
+    @PutMapping("/{id}")
+    public DeviceResponse update(@PathVariable UUID id, @RequestBody UpdateDeviceRequest request) {
+        return service.update(id, request);
+    }
+
+    @PatchMapping("/{id}")
+    public DeviceResponse patch(@PathVariable UUID id, @RequestBody PatchDeviceRequest request) {
+        return service.patch(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable UUID id) {
+        service.delete(id);
     }
 }

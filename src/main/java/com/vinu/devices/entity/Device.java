@@ -58,6 +58,12 @@ public class Device {
         }
     }
 
+    public void update(String name, String brand, DeviceState state) {
+        this.name = name;
+        this.brand = brand;
+        this.state = state;
+    }
+
     public UUID getId() {
         return id;
     }
