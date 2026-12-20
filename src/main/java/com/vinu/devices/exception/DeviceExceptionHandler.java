@@ -7,12 +7,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import tools.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
 /** Returns errors as problem details. The parent class covers Spring's own errors, such as malformed JSON. */
 @RestControllerAdvice
@@ -26,6 +29,28 @@ public class DeviceExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail handleInUse(DeviceInUseException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    /** Hides the details from the client, so they are logged here. */
+    @ExceptionHandler
+    ProblemDetail handleUnexpected(Exception exception) {
+        logger.error("Unexpected error", exception);
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong. Please try again later.");
+    }
+
+    /** Names the field that caused the problem, if the JSON itself is valid. */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String detail = "The request body is missing or is not valid JSON";
+        if (exception.getCause() instanceof MismatchedInputException cause && !cause.getPath().isEmpty()) {
+            String field = cause.getPath().getLast().getPropertyName();
+            detail = (cause instanceof UnrecognizedPropertyException ? "Unknown field: " : "Invalid value for field: ")
+                    + field;
+        }
+        return handleExceptionInternal(
+                exception, ProblemDetail.forStatusAndDetail(status, detail), headers, status, request);
     }
 
     /** Lists every invalid field, so clients can fix them all at once. */

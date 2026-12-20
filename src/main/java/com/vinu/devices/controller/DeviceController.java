@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @Tag(name = "Devices")
@@ -81,12 +82,15 @@ public class DeviceController {
     @Parameter(name = "size", in = ParameterIn.QUERY, description = "Devices per page",
             schema = @Schema(type = "integer", defaultValue = "" + DEFAULT_PAGE_SIZE, minimum = "1", maximum = "100"))
     @ApiResponse(responseCode = "200", description = "One page of devices", useReturnTypeSchema = true)
-    @ApiResponse(responseCode = "400", description = "Unknown state")
+    @ApiResponse(responseCode = "400", description = "Invalid filter or page number")
     @GetMapping
     public PagedModel<DeviceResponse> list(
             @RequestParam(required = false) String brand,
             @RequestParam(required = false) DeviceState state,
             @Parameter(hidden = true) @PageableDefault(size = DEFAULT_PAGE_SIZE) Pageable pageable) {
+        if ((long) pageable.getPageNumber() * pageable.getPageSize() > Integer.MAX_VALUE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The page number is too large");
+        }
         Pageable page = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER);
         return new PagedModel<>(service.list(brand, state, page));
     }

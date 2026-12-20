@@ -1,6 +1,7 @@
 package com.vinu.devices.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -15,6 +16,7 @@ import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -133,6 +135,27 @@ class DeviceValidationTests {
         send(patch(DEVICES + "/{id}", "123"), "{}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void rejectsAPageNumberThatIsTooLarge() throws Exception {
+        mockMvc.perform(get(DEVICES).param("page", "2147483647").param("size", "100"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("The page number is too large"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+            "{\"state\": 1}                 | Invalid value for field: state",
+            "{\"state\": \"broken\"}        | Invalid value for field: state",
+            "{\"stat\": \"in-use\"}         | Unknown field: stat",
+            "{not json                     | The request body is missing or is not valid JSON"})
+    void explainsWhatIsWrongWithTheBody(String body, String detail) throws Exception {
+        send(patch(DEVICES + "/{id}", device.getId()), body)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(detail));
+
+        assertDeviceIsUnchanged();
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String body) throws Exception {
