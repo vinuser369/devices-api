@@ -33,3 +33,10 @@ management:
 
 springdoc:
   default-produces-media-type: application/json
+
+# Shows only the documentation: no usage data sent to Scalar, no adverts and no AI chat
+scalar:
+  telemetry: false
+  show-developer-tools: never
+  agent:
+    disabled: true

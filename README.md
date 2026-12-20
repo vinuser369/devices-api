@@ -17,7 +17,7 @@ This starts PostgreSQL and the API, and returns when both are healthy.
 | What | Where |
 |---|---|
 | API | http://localhost:8080/api/v1/devices |
-| Swagger UI | http://localhost:8080/swagger-ui.html |
+| API documentation | http://localhost:8080/scalar |
 | OpenAPI document | http://localhost:8080/v3/api-docs |
 | Health | http://localhost:8080/actuator/health |
 
