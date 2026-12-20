@@ -100,18 +100,32 @@ curl -i http://localhost:8080/api/v1/devices \
 }
 ```
 
+Fetch it, using the `id` from the response:
+
+```bash
+curl http://localhost:8080/api/v1/devices/{id}
+```
+
 List devices by brand and state:
 
 ```bash
 curl 'http://localhost:8080/api/v1/devices?brand=Google&state=in-use&page=0&size=10'
 ```
 
-Release the device, using the `id` from the first response:
+Release the device, so that it can be renamed or deleted:
 
 ```bash
 curl -X PATCH http://localhost:8080/api/v1/devices/{id} \
   -H 'Content-Type: application/json' \
   -d '{"state": "available"}'
+```
+
+Replace its name, brand and state:
+
+```bash
+curl -X PUT http://localhost:8080/api/v1/devices/{id} \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "Pixel 10 Pro", "brand": "Google", "state": "inactive"}'
 ```
 
 Delete it:
@@ -176,3 +190,4 @@ The requirements left these points open:
 3. An idempotency key for safe `POST` retries
 4. Keyset pagination, because high page numbers get slower as the table grows
 5. Metrics, rate limiting and load tests
+6. Caching of single devices, if measurements show that the database is the bottleneck
