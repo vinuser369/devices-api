@@ -41,11 +41,13 @@ class DeviceApiTests {
     @Autowired
     private DeviceRepository repository;
 
+    /** The tests share one database, so each one starts with an empty table. */
     @BeforeEach
     void clearDevices() {
         repository.deleteAllInBatch();
     }
 
+    /** Checks the response and what was saved. */
     @Test
     void createsADevice() throws Exception {
         mockMvc.perform(post(DEVICES).contentType(MediaType.APPLICATION_JSON).content("""
@@ -62,6 +64,7 @@ class DeviceApiTests {
         assertThat(saved.getState()).isEqualTo(DeviceState.IN_USE);
     }
 
+    /** Clients can use this address to fetch the new device. */
     @Test
     void pointsToTheNewDeviceInTheLocationHeader() throws Exception {
         String location = mockMvc.perform(post(DEVICES).contentType(MediaType.APPLICATION_JSON).content("""
@@ -74,6 +77,7 @@ class DeviceApiTests {
         assertThat(location).endsWith(DEVICES + "/" + id);
     }
 
+    /** The request contains no state. */
     @Test
     void createsDevicesAsAvailableByDefault() throws Exception {
         mockMvc.perform(post(DEVICES).contentType(MediaType.APPLICATION_JSON).content("""
@@ -83,6 +87,7 @@ class DeviceApiTests {
                 .andExpect(jsonPath("$.state").value("available"));
     }
 
+    /** Checks every field, including how the state and time are written in JSON. */
     @Test
     void fetchesADevice() throws Exception {
         Device device = saveDevice("Pixel 10", "Google", DeviceState.INACTIVE);
@@ -96,6 +101,7 @@ class DeviceApiTests {
                 .andExpect(jsonPath("$.creationTime").value("2026-01-15T10:00:00Z"));
     }
 
+    /** The message contains the ID that was not found. */
     @Test
     void returnsNotFoundForAnUnknownDevice() throws Exception {
         UUID id = UUID.randomUUID();
@@ -105,6 +111,7 @@ class DeviceApiTests {
                 .andExpect(jsonPath("$.detail").value("Device " + id + " was not found"));
     }
 
+    /** The newest device is saved first, so the order must come from the creation time. */
     @Test
     void listsAllDevicesOldestFirst() throws Exception {
         saveDevice("Newest", "Apple", DeviceState.AVAILABLE, CREATED.plusSeconds(60));
@@ -117,6 +124,7 @@ class DeviceApiTests {
                 .andExpect(jsonPath("$.page.totalElements").value(2));
     }
 
+    /** The order is fixed, so even an unknown sort field must not cause an error. */
     @Test
     void ignoresASortParameter() throws Exception {
         saveDevice("Oldest", "Google", DeviceState.AVAILABLE, CREATED);
@@ -127,6 +135,7 @@ class DeviceApiTests {
                 .andExpect(jsonPath("$.content[*].name", contains("Oldest", "Newest")));
     }
 
+    /** Three devices with two per page leave one for the second page, which has number 1. */
     @Test
     void returnsTheRequestedPage() throws Exception {
         saveDevice("First", "Apple", DeviceState.AVAILABLE, CREATED);
@@ -140,6 +149,7 @@ class DeviceApiTests {
                 .andExpect(jsonPath("$.page.totalPages").value(2));
     }
 
+    /** Larger sizes are reduced to 100 instead of being rejected. */
     @Test
     void limitsThePageSize() throws Exception {
         mockMvc.perform(get(DEVICES).param("size", "5000"))
@@ -147,6 +157,7 @@ class DeviceApiTests {
                 .andExpect(jsonPath("$.page.size").value(100));
     }
 
+    /** Only the brand filter is sent. */
     @Test
     void filtersByBrand() throws Exception {
         saveDevice("iPhone", "Apple", DeviceState.AVAILABLE);
@@ -157,6 +168,7 @@ class DeviceApiTests {
                 .andExpect(jsonPath("$.content[*].name", contains("Pixel")));
     }
 
+    /** The filter uses the same state names as the JSON, such as in-use. */
     @Test
     void filtersByState() throws Exception {
         saveDevice("iPhone", "Apple", DeviceState.AVAILABLE);
@@ -167,6 +179,7 @@ class DeviceApiTests {
                 .andExpect(jsonPath("$.content[*].name", contains("Pixel")));
     }
 
+    /** The other two devices each match only one of the filters. */
     @Test
     void filtersByBrandAndStateTogether() throws Exception {
         saveDevice("iPhone", "Apple", DeviceState.IN_USE);
@@ -178,6 +191,7 @@ class DeviceApiTests {
                 .andExpect(jsonPath("$.content[*].name", contains("iPhone")));
     }
 
+    /** No match is a normal result, so it is a 200 and not a 404. */
     @Test
     void returnsAnEmptyPageWhenNothingMatches() throws Exception {
         saveDevice("iPhone", "Apple", DeviceState.AVAILABLE);
@@ -187,12 +201,14 @@ class DeviceApiTests {
                 .andExpect(jsonPath("$.content", empty()));
     }
 
+    /** A typing mistake must not look like an empty result. */
     @Test
     void rejectsAnUnknownStateFilter() throws Exception {
         mockMvc.perform(get(DEVICES).param("state", "broken"))
                 .andExpect(status().isBadRequest());
     }
 
+    /** The creation time is the only value that must stay the same. */
     @Test
     void replacesAllFieldsOnFullUpdate() throws Exception {
         Device device = saveDevice("Pixel 9", "Google", DeviceState.AVAILABLE);
@@ -210,6 +226,7 @@ class DeviceApiTests {
         assertThat(saved.getCreationTime()).isEqualTo(CREATED);
     }
 
+    /** Only the state is sent, so the name and brand must stay the same. */
     @Test
     void changesOnlyTheGivenFieldsOnPartialUpdate() throws Exception {
         Device device = saveDevice("Pixel 9", "Google", DeviceState.AVAILABLE);
@@ -226,6 +243,7 @@ class DeviceApiTests {
         assertThat(saved.getState()).isEqualTo(DeviceState.IN_USE);
     }
 
+    /** Applies to full and partial updates, which never create a device. */
     @Test
     void returnsNotFoundWhenUpdatingAnUnknownDevice() throws Exception {
         String body = """
@@ -240,6 +258,7 @@ class DeviceApiTests {
                 .andExpect(status().isNotFound());
     }
 
+    /** A second device checks that nothing else is deleted. */
     @Test
     void deletesOnlyTheGivenDevice() throws Exception {
         Device device = saveDevice("Pixel 10", "Google", DeviceState.AVAILABLE);
@@ -252,6 +271,7 @@ class DeviceApiTests {
         assertThat(repository.existsById(other.getId())).isTrue();
     }
 
+    /** Deleting a device twice therefore gives a 404 the second time. */
     @Test
     void returnsNotFoundWhenDeletingAnUnknownDevice() throws Exception {
         mockMvc.perform(delete(DEVICES + "/{id}", UUID.randomUUID()))

@@ -35,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+/** The REST API for devices. The rules for devices in use are in {@code Device}. */
 @Tag(name = "Devices")
 @RestController
 @RequestMapping("/api/v1/devices")
@@ -46,7 +47,7 @@ public class DeviceController {
     private static final String DEFAULT_PAGE_SIZE = "20";
     private static final int MAX_PAGE_SIZE = 100;
 
-    /** Oldest first. The ID breaks ties, so devices never repeat or go missing between pages. */
+    /** Oldest first. The ID breaks ties, so the order is always the same. */
     private static final Sort LIST_ORDER = Sort.by("creationTime", "id");
 
     private final DeviceService service;
@@ -55,6 +56,7 @@ public class DeviceController {
         this.service = service;
     }
 
+    /** Creates a device and returns its address in the {@code Location} header. */
     @Operation(summary = "Create a device", description = "The state defaults to available.")
     @ApiResponse(responseCode = "201", description = "Device created", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "Invalid request")
@@ -69,6 +71,7 @@ public class DeviceController {
         return ResponseEntity.created(location).body(device);
     }
 
+    /** Returns one device, or 404 if it does not exist. */
     @Operation(summary = "Fetch a device")
     @ApiResponse(responseCode = "200", description = "Device found", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "The ID is not a UUID")
@@ -78,6 +81,7 @@ public class DeviceController {
         return service.get(id);
     }
 
+    /** Returns one page of devices. The brand and state filters are optional and can be combined. */
     @Operation(
             summary = "List devices",
             description = "Oldest first. The brand must match exactly, including upper and lower case.")
@@ -92,12 +96,14 @@ public class DeviceController {
             @Parameter(description = "Devices per page. Values above 100 are reduced to 100.")
             @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) @Min(1) int size) {
         int pageSize = Math.min(size, MAX_PAGE_SIZE);
+        // JPA takes the number of rows to skip as an int, so a larger value would fail with a 500
         if ((long) page * pageSize > Integer.MAX_VALUE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The page number is too large");
         }
         return new PagedModel<>(service.list(brand, state, PageRequest.of(page, pageSize, LIST_ORDER)));
     }
 
+    /** Replaces all values. The name and brand must stay the same while the device is in use. */
     @Operation(summary = "Update a device", description = "Replaces the name, brand and state.")
     @ApiResponse(responseCode = "200", description = "Device updated", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "Invalid request")
@@ -112,6 +118,7 @@ public class DeviceController {
         return device;
     }
 
+    /** Changes only the values that are sent. The same in-use rule applies as for a full update. */
     @Operation(summary = "Partially update a device", description = "Changes only the fields that are sent.")
     @ApiResponse(responseCode = "200", description = "Device updated", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "Invalid request")
@@ -126,6 +133,7 @@ public class DeviceController {
         return device;
     }
 
+    /** Deletes a device, unless it is in use. */
     @Operation(summary = "Delete a device")
     @ApiResponse(responseCode = "204", description = "Device deleted")
     @ApiResponse(responseCode = "400", description = "The ID is not a UUID")

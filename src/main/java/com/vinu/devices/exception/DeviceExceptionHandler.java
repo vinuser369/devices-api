@@ -30,18 +30,20 @@ public class DeviceExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(DeviceExceptionHandler.class);
 
+    /** Returns 404 for an unknown device ID. */
     @ExceptionHandler
     ProblemDetail handleNotFound(DeviceNotFoundException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
+    /** Returns 409 for a change that is not allowed while the device is in use. */
     @ExceptionHandler
     ProblemDetail handleInUse(DeviceInUseException exception, HttpServletRequest request) {
         log.warn("Rejected {} {}: {}", request.getMethod(), request.getRequestURI(), exception.getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 
-    /** Another request changed or deleted the device after this one had read it. */
+    /** Returns 409 if another request changed or deleted the device after this one had read it. */
     @ExceptionHandler
     ProblemDetail handleConcurrentChange(OptimisticLockingFailureException exception, HttpServletRequest request) {
         log.warn("Rejected {} {}: changed by another request", request.getMethod(), request.getRequestURI());
@@ -49,7 +51,7 @@ public class DeviceExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.CONFLICT, "The device was changed by another request. Fetch it again and retry.");
     }
 
-    /** Hides the details from the client, so they are logged here. */
+    /** Returns a general 500 for everything else. The details are only logged, so clients never see them. */
     @ExceptionHandler
     ProblemDetail handleUnexpected(Exception exception, HttpServletRequest request) {
         log.error("Unexpected error on {} {}", request.getMethod(), request.getRequestURI(), exception);
@@ -57,7 +59,7 @@ public class DeviceExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong. Please try again later.");
     }
 
-    /** Names the field that caused the problem, if the JSON itself is valid. */
+    /** Returns 400 for a body that cannot be read, and names the field if only one value is wrong. */
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -71,7 +73,7 @@ public class DeviceExceptionHandler extends ResponseEntityExceptionHandler {
                 exception, ProblemDetail.forStatusAndDetail(status, detail), headers, status, request);
     }
 
-    /** Lists every invalid field, so clients can fix them all at once. */
+    /** Returns 400 and lists every invalid field, so clients can fix them all at once. */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -86,7 +88,7 @@ public class DeviceExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(exception, body, headers, status, request);
     }
 
-    /** Does the same for query parameters, such as a negative page number. */
+    /** Returns 400 and lists every invalid query parameter, such as a negative page number. */
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(
             HandlerMethodValidationException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {

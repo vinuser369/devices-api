@@ -16,6 +16,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Handles each request in one transaction. The rules for devices in use are in {@code Device}. */
 @Service
 @Transactional(readOnly = true)
 public class DeviceService {
@@ -26,6 +27,7 @@ public class DeviceService {
         this.repository = repository;
     }
 
+    /** Saves a new device, which is available unless the request says otherwise. */
     @Transactional
     public DeviceResponse create(CreateDeviceRequest request) {
         DeviceState state = request.state() == null ? DeviceState.AVAILABLE : request.state();
@@ -33,6 +35,7 @@ public class DeviceService {
         return DeviceResponse.from(device);
     }
 
+    /** Returns one device, or fails if it does not exist. */
     public DeviceResponse get(UUID id) {
         return DeviceResponse.from(findDevice(id));
     }
@@ -43,6 +46,7 @@ public class DeviceService {
         return repository.findAll(filter, pageable).map(DeviceResponse::from);
     }
 
+    /** Replaces the name, brand and state. */
     @Transactional
     public DeviceResponse update(UUID id, UpdateDeviceRequest request) {
         Device device = findDevice(id);
@@ -50,6 +54,7 @@ public class DeviceService {
         return DeviceResponse.from(repository.save(device));
     }
 
+    /** Replaces only the values that were sent. A null value means "not sent". */
     @Transactional
     public DeviceResponse patch(UUID id, PatchDeviceRequest request) {
         Device device = findDevice(id);
@@ -60,6 +65,7 @@ public class DeviceService {
         return DeviceResponse.from(repository.save(device));
     }
 
+    /** Deletes a device, unless it is in use. */
     @Transactional
     public void delete(UUID id) {
         Device device = findDevice(id);
@@ -67,6 +73,7 @@ public class DeviceService {
         repository.delete(device);
     }
 
+    /** Every method finds its device here, so an unknown ID always gives the same error. */
     private Device findDevice(UUID id) {
         return repository.findById(id).orElseThrow(() -> new DeviceNotFoundException(id));
     }

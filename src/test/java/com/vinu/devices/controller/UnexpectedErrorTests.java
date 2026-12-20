@@ -26,6 +26,7 @@ class UnexpectedErrorTests {
     @MockitoBean
     private DeviceService service;
 
+    /** The exact message is checked, so the text of the exception cannot be part of it. */
     @Test
     void hidesTheDetailsOfUnexpectedErrors() throws Exception {
         when(service.get(any())).thenThrow(new IllegalStateException("secret database details"));

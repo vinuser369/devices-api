@@ -36,12 +36,14 @@ class DeviceInUseTests {
 
     private Device device;
 
+    /** Every test starts with one device in use. */
     @BeforeEach
     void saveADeviceInUse() {
         repository.deleteAllInBatch();
         device = repository.saveAndFlush(new Device("Pixel 9", "Google", DeviceState.IN_USE));
     }
 
+    /** Releasing the device in the same request does not allow the new name. */
     @Test
     void rejectsAFullUpdateThatRenamesTheDevice() throws Exception {
         mockMvc.perform(put(DEVICE, device.getId()).contentType(MediaType.APPLICATION_JSON).content("""
@@ -53,6 +55,7 @@ class DeviceInUseTests {
         assertDevice("Pixel 9", "Google", DeviceState.IN_USE);
     }
 
+    /** The brand is locked in the same way as the name. */
     @Test
     void rejectsAPartialUpdateThatChangesTheBrand() throws Exception {
         mockMvc.perform(patch(DEVICE, device.getId()).contentType(MediaType.APPLICATION_JSON).content("""
@@ -63,6 +66,7 @@ class DeviceInUseTests {
         assertDevice("Pixel 9", "Google", DeviceState.IN_USE);
     }
 
+    /** A full update has to send the name and brand, so unchanged values must be accepted. */
     @Test
     void allowsAFullUpdateThatOnlyChangesTheState() throws Exception {
         mockMvc.perform(put(DEVICE, device.getId()).contentType(MediaType.APPLICATION_JSON).content("""
@@ -73,6 +77,7 @@ class DeviceInUseTests {
         assertDevice("Pixel 9", "Google", DeviceState.AVAILABLE);
     }
 
+    /** The state can always be changed, otherwise the device could never be released. */
     @Test
     void allowsAPartialUpdateThatOnlyChangesTheState() throws Exception {
         mockMvc.perform(patch(DEVICE, device.getId()).contentType(MediaType.APPLICATION_JSON).content("""
@@ -83,6 +88,7 @@ class DeviceInUseTests {
         assertDevice("Pixel 9", "Google", DeviceState.INACTIVE);
     }
 
+    /** The device must still exist after the rejected request. */
     @Test
     void rejectsDeletingTheDevice() throws Exception {
         mockMvc.perform(delete(DEVICE, device.getId()))

@@ -11,6 +11,7 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/** Adds the API description and the error format to the Swagger documentation. */
 @Configuration
 class OpenApiConfig {
 

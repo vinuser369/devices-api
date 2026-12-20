@@ -55,12 +55,14 @@ class DeviceConcurrencyTests {
 
     private UUID id;
 
+    /** Every test starts with one available device. */
     @BeforeEach
     void saveAnAvailableDevice() {
         repository.deleteAllInBatch();
         id = repository.saveAndFlush(new Device("Pixel 9", "Google", DeviceState.AVAILABLE)).getId();
     }
 
+    /** The device was still available when the request read it, so only the version shows the change. */
     @Test
     void doesNotDeleteADeviceThatWasJustPutInUse() throws Exception {
         afterTheDeviceIsRead(PUT_IN_USE);
@@ -73,6 +75,7 @@ class DeviceConcurrencyTests {
         assertThat(column("state")).isEqualTo("IN_USE");
     }
 
+    /** The other change must also survive, so the device has to stay in use. */
     @Test
     void doesNotRenameADeviceThatWasJustPutInUse() throws Exception {
         afterTheDeviceIsRead(PUT_IN_USE);
@@ -86,6 +89,7 @@ class DeviceConcurrencyTests {
         assertThat(column("state")).isEqualTo("IN_USE");
     }
 
+    /** This must be a 409, not a general 500. */
     @Test
     void reportsAConflictWhenTheDeviceWasJustDeleted() throws Exception {
         afterTheDeviceIsRead(DELETE);

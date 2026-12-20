@@ -44,12 +44,14 @@ class DeviceValidationTests {
 
     private Device device;
 
+    /** Every test starts with one device, to check that rejected requests do not change it. */
     @BeforeEach
     void saveOneDevice() {
         repository.deleteAllInBatch();
         device = repository.saveAndFlush(new Device("Pixel 9", "Google", DeviceState.AVAILABLE, CREATED));
     }
 
+    /** All errors are reported at once. The state is not one of them, because it has a default. */
     @Test
     void reportsAllMissingFieldsOnCreate() throws Exception {
         send(post(DEVICES), "{}")
@@ -61,6 +63,7 @@ class DeviceValidationTests {
         assertThat(repository.count()).isEqualTo(1);
     }
 
+    /** Unlike on create, the state is required here. */
     @Test
     void requiresAllFieldsOnFullUpdate() throws Exception {
         send(put(DEVICES + "/{id}", device.getId()), "{}")
@@ -72,6 +75,7 @@ class DeviceValidationTests {
         assertDeviceIsUnchanged();
     }
 
+    /** A value may be left out, but if it is sent it must not be blank. */
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void rejectsBlankValuesOnPartialUpdate(String blank) throws Exception {
@@ -85,6 +89,7 @@ class DeviceValidationTests {
         assertDeviceIsUnchanged();
     }
 
+    /** 255 characters is the size of the database columns, so 255 is accepted and 256 is not. */
     @Test
     void limitsTheLengthOfNameAndBrand() throws Exception {
         String longest = "x".repeat(255);
@@ -102,6 +107,7 @@ class DeviceValidationTests {
                 .andExpect(status().isBadRequest());
     }
 
+    /** Applies to creating, full updates and partial updates. */
     @Test
     void rejectsACreationTimeFromTheClient() throws Exception {
         String body = """
@@ -119,6 +125,7 @@ class DeviceValidationTests {
         assertDeviceIsUnchanged();
     }
 
+    /** Covers an unknown state, broken JSON and an empty body. */
     @ParameterizedTest
     @ValueSource(strings = {
             "{\"name\": \"Pixel 10\", \"brand\": \"Google\", \"state\": \"broken\"}",
@@ -130,6 +137,7 @@ class DeviceValidationTests {
                 .andExpect(jsonPath("$.status").value(400));
     }
 
+    /** This is an invalid request, so it is a 400 and not a 404. */
     @Test
     void rejectsAnIdThatIsNotAUuid() throws Exception {
         send(patch(DEVICES + "/{id}", "123"), "{}")
@@ -137,6 +145,7 @@ class DeviceValidationTests {
                 .andExpect(jsonPath("$.status").value(400));
     }
 
+    /** The number is a valid int, but the number of rows to skip would not be. */
     @Test
     void rejectsAPageNumberThatIsTooLarge() throws Exception {
         mockMvc.perform(get(DEVICES).param("page", "2147483647").param("size", "100"))
@@ -144,6 +153,7 @@ class DeviceValidationTests {
                 .andExpect(jsonPath("$.detail").value("The page number is too large"));
     }
 
+    /** The response names the parameter that is wrong. */
     @ParameterizedTest
     @CsvSource({"page, -1, 0", "size, 0, 1", "size, -5, 1"})
     void rejectsAPageOrSizeThatIsTooSmall(String parameter, String value, int minimum) throws Exception {
@@ -161,6 +171,7 @@ class DeviceValidationTests {
                 .andExpect(jsonPath("$.status").value(400));
     }
 
+    /** The message names the field, unless the JSON itself is broken. */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
             "{\"state\": 1}                 | Invalid value for field: state",

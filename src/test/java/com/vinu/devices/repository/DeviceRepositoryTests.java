@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
+/** Checks that devices are stored correctly in a real PostgreSQL database. */
 @DataJpaTest
 @Import(TestcontainersConfiguration.class)
 class DeviceRepositoryTests {
@@ -25,6 +26,7 @@ class DeviceRepositoryTests {
     @Autowired
     private EntityManager entityManager;
 
+    /** Clears the entity manager first, so the device really comes from the database. */
     @Test
     void savesAndReadsBackADevice() {
         Device saved = repository.saveAndFlush(new Device("Pixel 10", "Google", DeviceState.IN_USE, CREATED));
@@ -38,6 +40,7 @@ class DeviceRepositoryTests {
         assertThat(found.getCreationTime()).isEqualTo(CREATED);
     }
 
+    /** The time must also be the same after reading it back, as PostgreSQL only stores microseconds. */
     @Test
     void setsTheCreationTimeWhenADeviceIsFirstSaved() {
         Instant before = Instant.now().truncatedTo(ChronoUnit.MICROS);

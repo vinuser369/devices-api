@@ -35,6 +35,7 @@ class DeviceServiceTests {
     @InjectMocks
     private DeviceService service;
 
+    /** The request contains no state. */
     @Test
     void createsDevicesAsAvailableByDefault() {
         when(repository.save(any(Device.class))).thenAnswer(call -> call.getArgument(0));
@@ -44,6 +45,7 @@ class DeviceServiceTests {
         assertThat(created.state()).isEqualTo(DeviceState.AVAILABLE);
     }
 
+    /** Only the name is sent, so the brand and state must stay the same. */
     @Test
     void keepsValuesThatAreNotSentInAPartialUpdate() {
         Device device = new Device("Pixel 9", "Google", DeviceState.AVAILABLE);
@@ -57,6 +59,7 @@ class DeviceServiceTests {
         assertThat(updated.state()).isEqualTo(DeviceState.AVAILABLE);
     }
 
+    /** The message contains the ID, so clients can see which device is missing. */
     @Test
     void failsWhenTheDeviceDoesNotExist() {
         when(repository.findById(ID)).thenReturn(Optional.empty());
@@ -66,6 +69,7 @@ class DeviceServiceTests {
                 .hasMessageContaining(ID.toString());
     }
 
+    /** The device is available, so it may be deleted. */
     @Test
     void deletesADeviceThatIsNotInUse() {
         Device device = new Device("Pixel 9", "Google", DeviceState.AVAILABLE);
@@ -76,6 +80,7 @@ class DeviceServiceTests {
         verify(repository).delete(device);
     }
 
+    /** The repository must not be asked to delete it at all. */
     @Test
     void doesNotDeleteADeviceInUse() {
         Device device = new Device("Pixel 9", "Google", DeviceState.IN_USE);

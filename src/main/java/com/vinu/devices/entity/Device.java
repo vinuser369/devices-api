@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
+/** A device and the rules for changing it. There are no setters, so changes have to go through {@link #update}. */
 @Entity
 @Table(name = "devices")
 public class Device {
