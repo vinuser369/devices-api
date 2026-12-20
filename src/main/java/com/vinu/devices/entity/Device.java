@@ -10,6 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -34,6 +35,10 @@ public class Device {
 
     @Column(nullable = false, updatable = false)
     private Instant creationTime;
+
+    /** Increased by Hibernate on every update, so that saving or deleting an outdated copy fails. */
+    @Version
+    private long version;
 
     /** Required by JPA. */
     protected Device() {

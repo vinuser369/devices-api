@@ -134,12 +134,14 @@ Errors use the standard problem format (RFC 9457, `application/problem+json`).
 |---|---|
 | 400 | The request is invalid, for example a blank name or an unknown field or state |
 | 404 | The device doesn't exist |
-| 409 | The device is in use, so it can't be renamed or deleted |
+| 409 | The device is in use, so it can't be renamed or deleted, or another request changed it at the same time |
 | 500 | Unexpected error. The details are only in the logs |
 
 ## Design decisions
 
 - **Rules in the entity.** `Device` enforces the in-use rules itself, so no caller can skip them.
+- **Optimistic locking.** Each device has a version number that goes up with every change. If two requests change the
+  same device at the same time, the slower one gets 409 instead of overwriting the other or breaking the in-use rules.
 - **Flyway owns the database schema.** Hibernate only checks that the entities match it.
 - **Indexes match the queries.** Listing by brand or by state, oldest first, can use an index.
 - **Lists are always paged**, so a response stays small however many devices there are.
@@ -162,9 +164,6 @@ The requirements left these points open:
 
 ## Known limitations
 
-- **Simultaneous changes to one device are not handled.** The last update wins. If a device is put in use and deleted
-  at the same moment, it can be deleted anyway, or one request can return 500. Optimistic locking would fix this by
-  returning 409 to the slower request.
 - **Null characters** (`\u0000`) in a name, brand or brand filter return 500 instead of 400, because PostgreSQL can't
   store them.
 - **There is no authentication.** Compose therefore only opens the ports on your own computer.
@@ -172,9 +171,8 @@ The requirements left these points open:
 
 ## Future improvements
 
-1. Optimistic locking
-2. A build pipeline that runs the tests on every push
-3. Authentication and authorization
-4. An idempotency key for safe `POST` retries
-5. Keyset pagination, because high page numbers get slower as the table grows
-6. Metrics, rate limiting and load tests
+1. A build pipeline that runs the tests on every push
+2. Authentication and authorization
+3. An idempotency key for safe `POST` retries
+4. Keyset pagination, because high page numbers get slower as the table grows
+5. Metrics, rate limiting and load tests

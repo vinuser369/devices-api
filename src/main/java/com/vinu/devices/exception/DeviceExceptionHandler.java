@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -35,6 +36,14 @@ public class DeviceExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleInUse(DeviceInUseException exception, HttpServletRequest request) {
         log.warn("Rejected {} {}: {}", request.getMethod(), request.getRequestURI(), exception.getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    /** Another request changed or deleted the device after this one had read it. */
+    @ExceptionHandler
+    ProblemDetail handleConcurrentChange(OptimisticLockingFailureException exception, HttpServletRequest request) {
+        log.warn("Rejected {} {}: changed by another request", request.getMethod(), request.getRequestURI());
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT, "The device was changed by another request. Fetch it again and retry.");
     }
 
     /** Hides the details from the client, so they are logged here. */

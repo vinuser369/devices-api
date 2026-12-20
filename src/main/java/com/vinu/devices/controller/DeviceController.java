@@ -99,7 +99,9 @@ public class DeviceController {
     @ApiResponse(responseCode = "200", description = "Device updated", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "Invalid request")
     @ApiResponse(responseCode = "404", description = "Device not found")
-    @ApiResponse(responseCode = "409", description = "Name and brand are locked while the device is in use")
+    @ApiResponse(
+            responseCode = "409",
+            description = "The name or brand is locked because the device is in use, or another request changed it")
     @PutMapping("/{id}")
     public DeviceResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateDeviceRequest request) {
         return service.update(id, request);
@@ -109,7 +111,9 @@ public class DeviceController {
     @ApiResponse(responseCode = "200", description = "Device updated", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "Invalid request")
     @ApiResponse(responseCode = "404", description = "Device not found")
-    @ApiResponse(responseCode = "409", description = "Name and brand are locked while the device is in use")
+    @ApiResponse(
+            responseCode = "409",
+            description = "The name or brand is locked because the device is in use, or another request changed it")
     @PatchMapping("/{id}")
     public DeviceResponse patch(@PathVariable UUID id, @Valid @RequestBody PatchDeviceRequest request) {
         return service.patch(id, request);
@@ -119,7 +123,7 @@ public class DeviceController {
     @ApiResponse(responseCode = "204", description = "Device deleted")
     @ApiResponse(responseCode = "400", description = "The ID is not a UUID")
     @ApiResponse(responseCode = "404", description = "Device not found")
-    @ApiResponse(responseCode = "409", description = "The device is in use")
+    @ApiResponse(responseCode = "409", description = "The device is in use, or another request changed it")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
