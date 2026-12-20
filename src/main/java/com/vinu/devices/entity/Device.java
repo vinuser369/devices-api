@@ -1,0 +1,80 @@
+package com.vinu.devices.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.UUID;
+
+@Entity
+@Table(name = "devices")
+public class Device {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false)
+    private String brand;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private DeviceState state;
+
+    @Column(nullable = false, updatable = false)
+    private Instant creationTime;
+
+    /** Required by JPA. */
+    protected Device() {
+    }
+
+    /** Creates a device whose creation time is set when it is first saved. */
+    public Device(String name, String brand, DeviceState state) {
+        this(name, brand, state, null);
+    }
+
+    public Device(String name, String brand, DeviceState state, Instant creationTime) {
+        this.name = name;
+        this.brand = brand;
+        this.state = state;
+        this.creationTime = creationTime;
+    }
+
+    @PrePersist
+    void setCreationTime() {
+        if (creationTime == null) {
+            // PostgreSQL stores microseconds, so truncate to return the same value now and on later reads
+            creationTime = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        }
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getBrand() {
+        return brand;
+    }
+
+    public DeviceState getState() {
+        return state;
+    }
+
+    public Instant getCreationTime() {
+        return creationTime;
+    }
+}
