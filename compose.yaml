@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: devices
+      POSTGRES_USER: ${DB_USERNAME:-devices}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-devices}
+    ports:
+      # 5433 on the host avoids clashing with a locally installed PostgreSQL
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${DB_USERNAME:-devices}", "-d", "devices"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
