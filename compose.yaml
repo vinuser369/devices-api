@@ -1,6 +1,12 @@
 services:
   app:
     build: .
+    # Docker does not limit the size of logs by default
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/devices
       DB_USERNAME: ${DB_USERNAME:-devices}

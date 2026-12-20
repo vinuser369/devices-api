@@ -1,7 +1,10 @@
 package com.vinu.devices.exception;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import java.util.TreeMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -21,20 +24,23 @@ import tools.jackson.databind.exc.UnrecognizedPropertyException;
 @RestControllerAdvice
 public class DeviceExceptionHandler extends ResponseEntityExceptionHandler {
 
+    private static final Logger log = LoggerFactory.getLogger(DeviceExceptionHandler.class);
+
     @ExceptionHandler
     ProblemDetail handleNotFound(DeviceNotFoundException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
     @ExceptionHandler
-    ProblemDetail handleInUse(DeviceInUseException exception) {
+    ProblemDetail handleInUse(DeviceInUseException exception, HttpServletRequest request) {
+        log.warn("Rejected {} {}: {}", request.getMethod(), request.getRequestURI(), exception.getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 
     /** Hides the details from the client, so they are logged here. */
     @ExceptionHandler
-    ProblemDetail handleUnexpected(Exception exception) {
-        logger.error("Unexpected error", exception);
+    ProblemDetail handleUnexpected(Exception exception, HttpServletRequest request) {
+        log.error("Unexpected error on {} {}", request.getMethod(), request.getRequestURI(), exception);
         return ProblemDetail.forStatusAndDetail(
                 HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong. Please try again later.");
     }

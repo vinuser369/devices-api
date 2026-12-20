@@ -22,6 +22,11 @@ spring:
       pageable:
         max-page-size: 100
 
+logging:
+  pattern:
+    # Shows the ID from RequestLoggingFilter, or "-" outside a request
+    correlation: "[%X{requestId:--}] "
+
 management:
   endpoint:
     health:

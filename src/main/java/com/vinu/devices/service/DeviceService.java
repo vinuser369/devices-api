@@ -10,6 +10,8 @@ import com.vinu.devices.exception.DeviceNotFoundException;
 import com.vinu.devices.repository.DeviceRepository;
 import com.vinu.devices.repository.DeviceSpecifications;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -19,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class DeviceService {
+
+    private static final Logger log = LoggerFactory.getLogger(DeviceService.class);
 
     private final DeviceRepository repository;
 
@@ -30,6 +34,7 @@ public class DeviceService {
     public DeviceResponse create(CreateDeviceRequest request) {
         DeviceState state = request.state() == null ? DeviceState.AVAILABLE : request.state();
         Device device = repository.save(new Device(request.name(), request.brand(), state));
+        log.info("Created device {} with state {}", device.getId(), device.getState());
         return DeviceResponse.from(device);
     }
 
@@ -47,7 +52,9 @@ public class DeviceService {
     public DeviceResponse update(UUID id, UpdateDeviceRequest request) {
         Device device = findDevice(id);
         device.update(request.name(), request.brand(), request.state());
-        return DeviceResponse.from(repository.save(device));
+        Device saved = repository.save(device);
+        log.info("Updated device {} with state {}", id, saved.getState());
+        return DeviceResponse.from(saved);
     }
 
     @Transactional
@@ -57,7 +64,9 @@ public class DeviceService {
                 request.name() == null ? device.getName() : request.name(),
                 request.brand() == null ? device.getBrand() : request.brand(),
                 request.state() == null ? device.getState() : request.state());
-        return DeviceResponse.from(repository.save(device));
+        Device saved = repository.save(device);
+        log.info("Updated device {} with state {}", id, saved.getState());
+        return DeviceResponse.from(saved);
     }
 
     @Transactional
@@ -65,6 +74,7 @@ public class DeviceService {
         Device device = findDevice(id);
         device.checkCanBeDeleted();
         repository.delete(device);
+        log.info("Deleted device {}", id);
     }
 
     private Device findDevice(UUID id) {
