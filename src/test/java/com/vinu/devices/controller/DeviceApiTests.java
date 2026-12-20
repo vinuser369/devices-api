@@ -19,6 +19,8 @@ import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -166,6 +168,18 @@ class DeviceApiTests {
         mockMvc.perform(get(DEVICES).param("brand", "Google"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[*].name", contains("Pixel")));
+    }
+
+    /** Clients should not have to know how the brand was typed, but the saved brand must not change. */
+    @ParameterizedTest
+    @ValueSource(strings = {"apple", "APPLE"})
+    void ignoresUpperAndLowerCaseInTheBrandFilter(String brand) throws Exception {
+        saveDevice("iPhone", "Apple", DeviceState.AVAILABLE);
+        saveDevice("Pixel", "Google", DeviceState.AVAILABLE);
+
+        mockMvc.perform(get(DEVICES).param("brand", brand))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].brand", contains("Apple")));
     }
 
     /** The filter uses the same state names as the JSON, such as in-use. */

@@ -86,7 +86,7 @@ public class DeviceController {
     /** Returns one page of devices. The brand and state filters are optional and can be combined. */
     @Operation(
             summary = "List devices",
-            description = "Oldest first. The brand must match exactly, including upper and lower case.")
+            description = "Oldest first. The brand must be the full name, but upper and lower case are ignored.")
     @ApiResponse(responseCode = "200", description = "One page of devices", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "Invalid filter, page number or page size")
     @GetMapping

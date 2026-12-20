@@ -75,7 +75,7 @@ The list accepts these optional parameters, which can be combined:
 
 | Parameter | Meaning |
 |---|---|
-| `brand` | Exact match, including upper and lower case |
+| `brand` | The full brand name. Upper and lower case are ignored |
 | `state` | `available`, `in-use` or `inactive` |
 | `page` | Page number, starting at 0 |
 | `size` | Devices per page: 20 by default. Values above 100 are reduced to 100 |
