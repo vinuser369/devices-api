@@ -6,7 +6,11 @@ import com.vinu.devices.entity.Device;
 import com.vinu.devices.entity.DeviceState;
 import com.vinu.devices.exception.DeviceNotFoundException;
 import com.vinu.devices.repository.DeviceRepository;
+import com.vinu.devices.repository.DeviceSpecifications;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +33,12 @@ public class DeviceService {
 
     public DeviceResponse get(UUID id) {
         return DeviceResponse.from(findDevice(id));
+    }
+
+    /** Lists devices, optionally filtered by brand, state or both. */
+    public Page<DeviceResponse> list(String brand, DeviceState state, Pageable pageable) {
+        Specification<Device> filter = DeviceSpecifications.hasBrand(brand).and(DeviceSpecifications.hasState(state));
+        return repository.findAll(filter, pageable).map(DeviceResponse::from);
     }
 
     private Device findDevice(UUID id) {

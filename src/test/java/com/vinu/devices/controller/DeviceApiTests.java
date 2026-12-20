@@ -1,6 +1,8 @@
 package com.vinu.devices.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -100,7 +102,99 @@ class DeviceApiTests {
                 .andExpect(jsonPath("$.detail").value("Device " + id + " was not found"));
     }
 
+    @Test
+    void listsAllDevicesOldestFirst() throws Exception {
+        saveDevice("Newest", "Apple", DeviceState.AVAILABLE, CREATED.plusSeconds(60));
+        saveDevice("Oldest", "Google", DeviceState.IN_USE, CREATED);
+
+        mockMvc.perform(get(DEVICES))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Oldest", "Newest")))
+                .andExpect(jsonPath("$.page.size").value(20))
+                .andExpect(jsonPath("$.page.totalElements").value(2));
+    }
+
+    @Test
+    void ignoresASortParameter() throws Exception {
+        saveDevice("Oldest", "Google", DeviceState.AVAILABLE, CREATED);
+        saveDevice("Newest", "Apple", DeviceState.AVAILABLE, CREATED.plusSeconds(60));
+
+        mockMvc.perform(get(DEVICES).param("sort", "unknown,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Oldest", "Newest")));
+    }
+
+    @Test
+    void returnsTheRequestedPage() throws Exception {
+        saveDevice("First", "Apple", DeviceState.AVAILABLE, CREATED);
+        saveDevice("Second", "Apple", DeviceState.AVAILABLE, CREATED.plusSeconds(1));
+        saveDevice("Third", "Apple", DeviceState.AVAILABLE, CREATED.plusSeconds(2));
+
+        mockMvc.perform(get(DEVICES).param("page", "1").param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Third")))
+                .andExpect(jsonPath("$.page.number").value(1))
+                .andExpect(jsonPath("$.page.totalPages").value(2));
+    }
+
+    @Test
+    void limitsThePageSize() throws Exception {
+        mockMvc.perform(get(DEVICES).param("size", "5000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.size").value(100));
+    }
+
+    @Test
+    void filtersByBrand() throws Exception {
+        saveDevice("iPhone", "Apple", DeviceState.AVAILABLE);
+        saveDevice("Pixel", "Google", DeviceState.AVAILABLE);
+
+        mockMvc.perform(get(DEVICES).param("brand", "Google"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Pixel")));
+    }
+
+    @Test
+    void filtersByState() throws Exception {
+        saveDevice("iPhone", "Apple", DeviceState.AVAILABLE);
+        saveDevice("Pixel", "Google", DeviceState.IN_USE);
+
+        mockMvc.perform(get(DEVICES).param("state", "in-use"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Pixel")));
+    }
+
+    @Test
+    void filtersByBrandAndStateTogether() throws Exception {
+        saveDevice("iPhone", "Apple", DeviceState.IN_USE);
+        saveDevice("iPad", "Apple", DeviceState.AVAILABLE);
+        saveDevice("Pixel", "Google", DeviceState.IN_USE);
+
+        mockMvc.perform(get(DEVICES).param("brand", "Apple").param("state", "in-use"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("iPhone")));
+    }
+
+    @Test
+    void returnsAnEmptyPageWhenNothingMatches() throws Exception {
+        saveDevice("iPhone", "Apple", DeviceState.AVAILABLE);
+
+        mockMvc.perform(get(DEVICES).param("brand", "Nokia"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", empty()));
+    }
+
+    @Test
+    void rejectsAnUnknownStateFilter() throws Exception {
+        mockMvc.perform(get(DEVICES).param("state", "broken"))
+                .andExpect(status().isBadRequest());
+    }
+
     private Device saveDevice(String name, String brand, DeviceState state) {
-        return repository.saveAndFlush(new Device(name, brand, state, CREATED));
+        return saveDevice(name, brand, state, CREATED);
+    }
+
+    private Device saveDevice(String name, String brand, DeviceState state, Instant creationTime) {
+        return repository.saveAndFlush(new Device(name, brand, state, creationTime));
     }
 }
