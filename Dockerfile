@@ -13,9 +13,9 @@ RUN ./mvnw -B -ntp package -DskipTests \
     && java -Djarmode=tools -jar application.jar extract --layers --destination extracted
 
 # Run it with only a Java runtime, as a user without root rights
-FROM eclipse-temurin:25-jre
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
-RUN useradd --system --no-create-home app
+RUN adduser -S -H app
 
 # Least to most frequently changed, so most rebuilds only replace the last layer
 COPY --from=build /build/extracted/dependencies/ ./
@@ -25,4 +25,6 @@ COPY --from=build /build/extracted/application/ ./
 
 USER app
 EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=3 \
+    CMD wget -q -O /dev/null http://localhost:8080/actuator/health/readiness || exit 1
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "application.jar"]

@@ -22,5 +22,13 @@ spring:
       pageable:
         max-page-size: 100
 
+management:
+  endpoint:
+    health:
+      group:
+        # Ready only when the database can be reached as well
+        readiness:
+          include: readinessState, db
+
 springdoc:
   default-produces-media-type: application/json
