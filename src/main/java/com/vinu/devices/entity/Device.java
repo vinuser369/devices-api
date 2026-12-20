@@ -1,5 +1,6 @@
 package com.vinu.devices.entity;
 
+import com.vinu.devices.exception.DeviceInUseException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -58,10 +59,28 @@ public class Device {
         }
     }
 
+    /**
+     * Changes the device. The name and brand are locked while it is in use, even if the same update releases it:
+     * it has to be released first.
+     */
     public void update(String name, String brand, DeviceState state) {
+        boolean renamed = !this.name.equals(name) || !this.brand.equals(brand);
+        if (isInUse() && renamed) {
+            throw new DeviceInUseException("Name and brand cannot be changed while the device is in use");
+        }
         this.name = name;
         this.brand = brand;
         this.state = state;
+    }
+
+    public void checkCanBeDeleted() {
+        if (isInUse()) {
+            throw new DeviceInUseException("A device cannot be deleted while it is in use");
+        }
+    }
+
+    private boolean isInUse() {
+        return state == DeviceState.IN_USE;
     }
 
     public UUID getId() {

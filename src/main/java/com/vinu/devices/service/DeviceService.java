@@ -62,7 +62,9 @@ public class DeviceService {
 
     @Transactional
     public void delete(UUID id) {
-        repository.delete(findDevice(id));
+        Device device = findDevice(id);
+        device.checkCanBeDeleted();
+        repository.delete(device);
     }
 
     private Device findDevice(UUID id) {

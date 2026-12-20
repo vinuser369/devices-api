@@ -23,6 +23,11 @@ public class DeviceExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
+    @ExceptionHandler
+    ProblemDetail handleInUse(DeviceInUseException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
     /** Lists every invalid field, so clients can fix them all at once. */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
