@@ -231,7 +231,8 @@ class DeviceApiTests {
                         {"name": "Galaxy S26", "brand": "Samsung", "state": "inactive"}
                         """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Galaxy S26"));
+                .andExpect(jsonPath("$.name").value("Galaxy S26"))
+                .andExpect(jsonPath("$.creationTime").value(CREATED.toString()));
 
         Device saved = repository.findById(device.getId()).orElseThrow();
         assertThat(saved.getName()).isEqualTo("Galaxy S26");
@@ -240,7 +241,7 @@ class DeviceApiTests {
         assertThat(saved.getCreationTime()).isEqualTo(CREATED);
     }
 
-    /** Only the state is sent, so the name and brand must stay the same. */
+    /** Only the state is sent, so everything else must stay the same. */
     @Test
     void changesOnlyTheGivenFieldsOnPartialUpdate() throws Exception {
         Device device = saveDevice("Pixel 9", "Google", DeviceState.AVAILABLE);
@@ -249,7 +250,8 @@ class DeviceApiTests {
                         {"state": "in-use"}
                         """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.state").value("in-use"));
+                .andExpect(jsonPath("$.state").value("in-use"))
+                .andExpect(jsonPath("$.creationTime").value(CREATED.toString()));
 
         Device saved = repository.findById(device.getId()).orElseThrow();
         assertThat(saved.getName()).isEqualTo("Pixel 9");
