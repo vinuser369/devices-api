@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -13,10 +14,12 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tools.jackson.databind.exc.MismatchedInputException;
 import tools.jackson.databind.exc.UnrecognizedPropertyException;
@@ -79,6 +82,24 @@ public class DeviceExceptionHandler extends ResponseEntityExceptionHandler {
 
         ProblemDetail body = exception.getBody();
         body.setDetail("The request has invalid fields");
+        body.setProperty("errors", errors);
+        return handleExceptionInternal(exception, body, headers, status, request);
+    }
+
+    /** Does the same for query parameters, such as a negative page number. */
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        Map<String, String> errors = new TreeMap<>();
+        for (ParameterValidationResult result : exception.getParameterValidationResults()) {
+            for (MessageSourceResolvable error : result.getResolvableErrors()) {
+                errors.merge(result.getMethodParameter().getParameterName(), error.getDefaultMessage(),
+                        (first, second) -> first + "; " + second);
+            }
+        }
+
+        ProblemDetail body = exception.getBody();
+        body.setDetail("The request has invalid parameters");
         body.setProperty("errors", errors);
         return handleExceptionInternal(exception, body, headers, status, request);
     }

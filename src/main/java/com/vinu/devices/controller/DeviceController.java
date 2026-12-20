@@ -8,17 +8,14 @@ import com.vinu.devices.entity.DeviceState;
 import com.vinu.devices.service.DeviceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.enums.ParameterIn;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import java.net.URI;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -41,7 +38,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RequestMapping("/api/v1/devices")
 public class DeviceController {
 
-    private static final int DEFAULT_PAGE_SIZE = 20;
+    private static final String DEFAULT_PAGE_SIZE = "20";
+    private static final int MAX_PAGE_SIZE = 100;
 
     /** Oldest first. The ID breaks ties, so devices never repeat or go missing between pages. */
     private static final Sort LIST_ORDER = Sort.by("creationTime", "id");
@@ -77,22 +75,21 @@ public class DeviceController {
     @Operation(
             summary = "List devices",
             description = "Oldest first. The brand must match exactly, including upper and lower case.")
-    @Parameter(name = "page", in = ParameterIn.QUERY, description = "Page number, starting at 0",
-            schema = @Schema(type = "integer", defaultValue = "0", minimum = "0"))
-    @Parameter(name = "size", in = ParameterIn.QUERY, description = "Devices per page",
-            schema = @Schema(type = "integer", defaultValue = "" + DEFAULT_PAGE_SIZE, minimum = "1", maximum = "100"))
     @ApiResponse(responseCode = "200", description = "One page of devices", useReturnTypeSchema = true)
-    @ApiResponse(responseCode = "400", description = "Invalid filter or page number")
+    @ApiResponse(responseCode = "400", description = "Invalid filter, page number or page size")
     @GetMapping
     public PagedModel<DeviceResponse> list(
             @RequestParam(required = false) String brand,
             @RequestParam(required = false) DeviceState state,
-            @Parameter(hidden = true) @PageableDefault(size = DEFAULT_PAGE_SIZE) Pageable pageable) {
-        if ((long) pageable.getPageNumber() * pageable.getPageSize() > Integer.MAX_VALUE) {
+            @Parameter(description = "Page number, starting at 0")
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(description = "Devices per page. Values above 100 are reduced to 100.")
+            @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) @Min(1) int size) {
+        int pageSize = Math.min(size, MAX_PAGE_SIZE);
+        if ((long) page * pageSize > Integer.MAX_VALUE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The page number is too large");
         }
-        Pageable page = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER);
-        return new PagedModel<>(service.list(brand, state, page));
+        return new PagedModel<>(service.list(brand, state, PageRequest.of(page, pageSize, LIST_ORDER)));
     }
 
     @Operation(summary = "Update a device", description = "Replaces the name, brand and state.")

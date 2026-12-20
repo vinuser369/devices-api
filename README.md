@@ -78,7 +78,7 @@ The list accepts these optional parameters, which can be combined:
 | `brand` | Exact match, including upper and lower case |
 | `state` | `available`, `in-use` or `inactive` |
 | `page` | Page number, starting at 0 |
-| `size` | Devices per page: 20 by default, 100 at most |
+| `size` | Devices per page: 20 by default. Values above 100 are reduced to 100 |
 
 ### Examples
 
@@ -132,7 +132,7 @@ Errors use the standard problem format (RFC 9457, `application/problem+json`).
 
 | Status | When |
 |---|---|
-| 400 | The request is invalid, for example a blank name or an unknown field or state |
+| 400 | The request is invalid, for example a blank name, an unknown field or state, or a negative page number |
 | 404 | The device doesn't exist |
 | 409 | The device is in use, so it can't be renamed or deleted, or another request changed it at the same time |
 | 500 | Unexpected error. The details are only in the logs |

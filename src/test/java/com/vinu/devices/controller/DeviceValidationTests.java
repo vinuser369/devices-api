@@ -145,6 +145,23 @@ class DeviceValidationTests {
     }
 
     @ParameterizedTest
+    @CsvSource({"page, -1, 0", "size, 0, 1", "size, -5, 1"})
+    void rejectsAPageOrSizeThatIsTooSmall(String parameter, String value, int minimum) throws Exception {
+        mockMvc.perform(get(DEVICES).param(parameter, value))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors." + parameter).value("must be greater than or equal to " + minimum));
+    }
+
+    /** The last value is one more than the largest int. */
+    @ParameterizedTest
+    @CsvSource({"page, x", "size, abc", "page, 2147483648"})
+    void rejectsAPageOrSizeThatIsNotANumber(String parameter, String value) throws Exception {
+        mockMvc.perform(get(DEVICES).param(parameter, value))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
             "{\"state\": 1}                 | Invalid value for field: state",
             "{\"state\": \"broken\"}        | Invalid value for field: state",
