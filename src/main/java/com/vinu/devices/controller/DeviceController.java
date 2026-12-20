@@ -6,6 +6,7 @@ import com.vinu.devices.dto.PatchDeviceRequest;
 import com.vinu.devices.dto.UpdateDeviceRequest;
 import com.vinu.devices.entity.DeviceState;
 import com.vinu.devices.service.DeviceService;
+import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
@@ -44,7 +45,7 @@ public class DeviceController {
     }
 
     @PostMapping
-    public ResponseEntity<DeviceResponse> create(@RequestBody CreateDeviceRequest request) {
+    public ResponseEntity<DeviceResponse> create(@Valid @RequestBody CreateDeviceRequest request) {
         DeviceResponse device = service.create(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
@@ -68,12 +69,12 @@ public class DeviceController {
     }
 
     @PutMapping("/{id}")
-    public DeviceResponse update(@PathVariable UUID id, @RequestBody UpdateDeviceRequest request) {
+    public DeviceResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateDeviceRequest request) {
         return service.update(id, request);
     }
 
     @PatchMapping("/{id}")
-    public DeviceResponse patch(@PathVariable UUID id, @RequestBody PatchDeviceRequest request) {
+    public DeviceResponse patch(@PathVariable UUID id, @Valid @RequestBody PatchDeviceRequest request) {
         return service.patch(id, request);
     }
 
