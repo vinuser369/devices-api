@@ -14,6 +14,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import java.net.URI;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PagedModel;
@@ -38,6 +40,9 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RequestMapping("/api/v1/devices")
 public class DeviceController {
 
+    /** Changes are logged here because the service's transaction has finished by then, so they are really saved. */
+    private static final Logger log = LoggerFactory.getLogger(DeviceController.class);
+
     private static final String DEFAULT_PAGE_SIZE = "20";
     private static final int MAX_PAGE_SIZE = 100;
 
@@ -56,6 +61,7 @@ public class DeviceController {
     @PostMapping
     public ResponseEntity<DeviceResponse> create(@Valid @RequestBody CreateDeviceRequest request) {
         DeviceResponse device = service.create(request);
+        log.info("Created device {} with state {}", device.id(), device.state());
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(device.id())
@@ -101,7 +107,9 @@ public class DeviceController {
             description = "The name or brand is locked because the device is in use, or another request changed it")
     @PutMapping("/{id}")
     public DeviceResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateDeviceRequest request) {
-        return service.update(id, request);
+        DeviceResponse device = service.update(id, request);
+        log.info("Updated device {} with state {}", id, device.state());
+        return device;
     }
 
     @Operation(summary = "Partially update a device", description = "Changes only the fields that are sent.")
@@ -113,7 +121,9 @@ public class DeviceController {
             description = "The name or brand is locked because the device is in use, or another request changed it")
     @PatchMapping("/{id}")
     public DeviceResponse patch(@PathVariable UUID id, @Valid @RequestBody PatchDeviceRequest request) {
-        return service.patch(id, request);
+        DeviceResponse device = service.patch(id, request);
+        log.info("Updated device {} with state {}", id, device.state());
+        return device;
     }
 
     @Operation(summary = "Delete a device")
@@ -125,5 +135,6 @@ public class DeviceController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
         service.delete(id);
+        log.info("Deleted device {}", id);
     }
 }
