@@ -139,7 +139,8 @@ Errors use the standard problem format (RFC 9457, `application/problem+json`).
 
 ## Design decisions
 
-- **Rules in the entity.** `Device` enforces the in-use rules itself, so no caller can skip them.
+- **Rules in the entity.** The in-use rules are in `Device`, so they are in one place and easy to test. An update always
+  checks them. Before a delete, the service asks the device whether it can be deleted.
 - **Optimistic locking.** Each device has a version number that goes up with every change. If two requests change the
   same device at the same time, the slower one gets 409 instead of overwriting the other or breaking the in-use rules.
 - **Flyway owns the database schema.** Hibernate only checks that the entities match it.
@@ -158,7 +159,8 @@ The requirements left these points open:
 - A new device is `available` if no state is sent.
 - A device in use must be released before it is renamed. Doing both in one request returns 409.
 - Sending the current name or brand of a device in use is allowed, because nothing changes.
-- Requests that contain `creationTime`, `id` or any unknown field return 400, rather than being silently ignored.
+- Requests that try to set `creationTime`, or contain `id` or any unknown field, return 400 rather than being silently
+  ignored. A `creationTime` of `null` is accepted, because it sets nothing.
 - In a `PATCH`, a `null` field counts as not sent.
 - Several devices can have the same name and brand.
 
